@@ -679,6 +679,10 @@ bgp_decode_aggregator(struct bgp_parse_state *s, uint code UNUSED, uint flags, b
     len = aggregator_16to32(data, src);
   }
 
+  /* RFC 7607 section 2, after normalizing the two-octet form. */
+  if (!get_u32(data))
+    DISCARD("Discarding AGGREGATOR with AS 0");
+
   bgp_set_attr_data(to, BA_AGGREGATOR, flags, data, len);
 }
 
@@ -885,6 +889,9 @@ bgp_decode_as4_aggregator(struct bgp_parse_state *s, uint code UNUSED, uint flag
 
   if (len != 8)
     DISCARD(BAD_LENGTH, "AS4_AGGREGATOR", len);
+
+  if (!get_u32(data))
+    DISCARD("Discarding AS4_AGGREGATOR with AS 0");
 
   bgp_set_attr_data(to, BA_AS4_AGGREGATOR, flags, data, len);
 }
