@@ -1129,6 +1129,10 @@ bgp_decode_unknown(struct bgp_parse_state *s UNUSED, uint code, uint flags, byte
   if (!(flags & BAF_OPTIONAL))
     WITHDRAW("Unknown attribute (code %u) - conflicting flags (%02x)", code, flags);
 
+  /* RFC 4271 section 5: quietly ignore unknown non-transitive attributes. */
+  if (!(flags & BAF_TRANSITIVE))
+    return;
+
   /* Cannot use bgp_set_attr_data() as it works on known attributes only */
   ea_set_attr_data(to, &bgp_attr_table[code].class, flags, data, len);
 }
@@ -1455,7 +1459,7 @@ bgp_register_attrs(void)
       bgp_attr_table[i] = (union bgp_attr_desc) {
 	.name = mb_sprintf(&root_pool, "bgp_unknown_0x%02x", i),
 	.type = T_BYTESTRING,
-	.flags = BAF_OPTIONAL | BAF_TRANSITIVE,
+	.flags = BAF_OPTIONAL | BAF_TRANSITIVE | BAF_DECODE_FLAGS,
 	.readonly = 1,
 	.export = bgp_export_unknown,
 	.encode = bgp_encode_raw,
